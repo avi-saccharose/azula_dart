@@ -49,7 +49,12 @@ enum TokenType {
 class Token {
   final TokenType type;
   final String lexme;
-  final Object? literal;
+  final dynamic literal;
   final int line;
   Token(this.type, this.lexme, this.literal, this.line);
+
+  @override
+  String toString() {
+    return "$type $lexme $literal";
+  }
 }

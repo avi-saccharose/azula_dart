@@ -124,6 +124,7 @@ class Scanner {
           identifier();
         } else {
           error(line, "Unexpected character");
+          addToken(TokenType.Error);
         }
 
         break;

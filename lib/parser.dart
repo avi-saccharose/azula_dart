@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:azula/expr.dart';
 import 'package:azula/token.dart';
 import 'package:azula/error.dart' as Error;

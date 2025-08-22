@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:azula/ast_printer.dart';
+import 'package:azula/interpreter.dart';
 import 'package:azula/parser.dart';
 import 'package:azula/scanner.dart';
 
@@ -26,6 +27,7 @@ void run(String source) {
   var parser = Parser(tokens);
   var expr = parser.parse();
   print(AstPrinter().print(expr!));
+  print(Interpreter().evaluate(expr));
 }
 
 void main(List<String> arguments) {

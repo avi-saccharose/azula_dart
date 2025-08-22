@@ -50,7 +50,7 @@ enum TokenType {
 class Token {
   final TokenType type;
   final String lexme;
-  final dynamic literal;
+  final Object? literal;
   final int line;
   Token(this.type, this.lexme, this.literal, this.line);
 

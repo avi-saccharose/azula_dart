@@ -1,0 +1,21 @@
+import 'package:azula/expr.dart';
+import 'package:azula/parser.dart';
+import 'package:test/test.dart';
+
+import 'lexer_test.dart';
+
+Expr? parse(String input) {
+  var tokens = lex(input);
+  var parser = Parser(tokens);
+  var result = parser.parse();
+  return result;
+}
+
+void main() {
+  group("test parser", () {
+    test("should parse expression", () {
+      var result = parse("1 + 2");
+      //           expect(result, Binary(, operator, right));
+    });
+  });
+}

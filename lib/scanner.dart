@@ -165,7 +165,7 @@ class Scanner {
       return;
     }
     advance();
-    String string = source.substring(start, current);
+    String string = source.substring(start + 1, current - 1);
     addToken(TokenType.String, string);
   }
 

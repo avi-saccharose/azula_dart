@@ -1,11 +1,11 @@
+import 'package:azula/azula.dart';
 import 'package:azula/expr.dart';
 import 'package:azula/parser.dart';
+import 'package:azula/scanner.dart';
 import 'package:test/test.dart';
 
-import 'lexer_test.dart';
-
 Expr? parse(String input) {
-  var tokens = lex(input);
+  var tokens = Scanner(input).scanTokens();
   var parser = Parser(tokens);
   var result = parser.parse();
   return result;

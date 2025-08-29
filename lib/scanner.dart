@@ -1,5 +1,6 @@
 import 'dart:collection';
 
+import 'package:azula/azula.dart';
 import 'package:azula/error.dart';
 import 'package:azula/token.dart';
 
@@ -28,6 +29,7 @@ class Scanner {
   int start = 0;
   int current = 0;
   int line = 1;
+  bool hadError = false;
   Scanner(this.source);
 
   bool isAtEnd() {
@@ -90,7 +92,7 @@ class Scanner {
         addToken(match('=') ? TokenType.BangEqual : TokenType.Bang);
         break;
       case '=':
-        addToken(match('=') ? TokenType.EqualEqual : TokenType.Bang);
+        addToken(match('=') ? TokenType.EqualEqual : TokenType.Equal);
         break;
       case '<':
         addToken(match('=') ? TokenType.LessEqual : TokenType.Less);
@@ -124,6 +126,7 @@ class Scanner {
           identifier();
         } else {
           error(line, "Unexpected character");
+          hadError = true;
           addToken(TokenType.Error);
         }
 
@@ -162,6 +165,7 @@ class Scanner {
     }
     if (isAtEnd()) {
       error(line, "Unterminated string");
+      hadError = true;
       return;
     }
     advance();

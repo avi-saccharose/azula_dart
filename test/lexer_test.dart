@@ -1,3 +1,4 @@
+import 'package:azula/azula.dart';
 import 'package:azula/scanner.dart';
 import 'package:azula/token.dart';
 import 'package:test/test.dart';

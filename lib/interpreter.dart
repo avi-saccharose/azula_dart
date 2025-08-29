@@ -1,9 +1,32 @@
+import 'package:azula/azula.dart';
 import 'package:azula/expr.dart';
 import 'package:azula/token.dart';
+import 'package:azula/error.dart' as Error;
 
-class Interpreter implements Visitor<Object?> {
+class Interpreter implements ExprVisitor<Object?>, StmtVisitor<Object?> {
+  void interpret(Expr expr) {
+    try {
+      var value = evaluate(expr);
+      print(value ?? "");
+    } catch (err) {
+      Error.runtimeError(err as RuntimeException);
+    }
+  }
+
   Object? evaluate(Expr expr) {
     return expr.accept(this);
+  }
+
+  @override
+  Object? visitExpressionStmt(Expression stmt) {
+    // TODO: implement visitExpressionStmt
+    throw UnimplementedError();
+  }
+
+  @override
+  Object? visitPrintStmt(Print stmt) {
+    // TODO: implement visitPrintStmt
+    throw UnimplementedError();
   }
 
   @override
@@ -13,6 +36,7 @@ class Interpreter implements Visitor<Object?> {
 
     switch (expr.operator.type) {
       case TokenType.Minus:
+        checkNumberOperands(expr.operator, left, right);
         return asNumber(left) - asNumber(right);
       case TokenType.Plus:
         if (left is double && right is double) {
@@ -21,10 +45,32 @@ class Interpreter implements Visitor<Object?> {
         if (left is String && right is String) {
           return "$left$right";
         }
+        throw RuntimeException(
+          expr.operator,
+          "Operands must be two numbers or string",
+        );
       case TokenType.Slash:
+        checkNumberOperands(expr.operator, left, right);
         return asNumber(left) / asNumber(right);
       case TokenType.Star:
+        checkNumberOperands(expr.operator, left, right);
         return asNumber(left) * asNumber(right);
+      case TokenType.Greater:
+        checkNumberOperands(expr.operator, left, right);
+        return asNumber(left) > asNumber(right);
+      case TokenType.GreaterEqual:
+        checkNumberOperands(expr.operator, left, right);
+        return asNumber(left) >= asNumber(right);
+      case TokenType.Less:
+        checkNumberOperands(expr.operator, left, right);
+        return asNumber(left) < asNumber(right);
+      case TokenType.LessEqual:
+        checkNumberOperands(expr.operator, left, right);
+        return asNumber(left) <= asNumber(right);
+      case TokenType.BangEqual:
+        return !isEqual(left, right);
+      case TokenType.EqualEqual:
+        return isEqual(left, right);
       default:
     }
   }
@@ -45,12 +91,23 @@ class Interpreter implements Visitor<Object?> {
 
     switch (expr.operator.type) {
       case TokenType.Minus:
+        checkNumberOperand(expr.operator, right);
         return -(asNumber(right));
       case TokenType.Bang:
         return isTruthy(right);
       default:
     }
     return null;
+  }
+
+  void checkNumberOperand(Token operator, Object? object) {
+    if (object is double) return;
+    throw RuntimeException(operator, "Operand must be a number");
+  }
+
+  void checkNumberOperands(Token operator, Object? left, Object? right) {
+    if (left is double && right is double) return;
+    throw RuntimeException(operator, "Operands must be a numbers");
   }
 
   bool isTruthy(Object? obj) {
@@ -64,7 +121,24 @@ class Interpreter implements Visitor<Object?> {
     }
   }
 
+  bool isEqual(Object? left, Object? right) {
+    if (left == null && right == null) return true;
+    if (left == null) return true;
+    return left == right;
+  }
+
   double asNumber(Object? value) {
     return value as double;
+  }
+}
+
+class RuntimeException implements Exception {
+  final Token token;
+  final String message;
+  RuntimeException(this.token, this.message);
+
+  @override
+  String toString() {
+    return message.toString();
   }
 }

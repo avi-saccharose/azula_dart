@@ -32,7 +32,7 @@ class Parser {
 
   Expr equality() {
     var expr = comparison();
-    while (match([TokenType.Bang, TokenType.BangEqual])) {
+    while (match([TokenType.EqualEqual, TokenType.BangEqual])) {
       var op = previous();
       var right = comparison();
       expr = Binary(expr, op, right);

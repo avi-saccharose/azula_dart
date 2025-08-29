@@ -1,36 +1,37 @@
 import 'package:azula/azula.dart';
-import 'package:azula/expr.dart';
+import 'package:azula/expr.dart' as expr;
+import 'package:azula/stmt.dart' as stmt;
 import 'package:azula/token.dart';
 import 'package:azula/error.dart' as Error;
 
-class Interpreter implements ExprVisitor<Object?>, StmtVisitor<Object?> {
-  void interpret(Expr expr) {
+class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
+  void interpret(expr.Expr expr) {
     try {
       var value = evaluate(expr);
-      print(value ?? "");
+      print(value ?? "nil");
     } catch (err) {
       Error.runtimeError(err as RuntimeException);
     }
   }
 
-  Object? evaluate(Expr expr) {
+  Object? evaluate(expr.Expr expr) {
     return expr.accept(this);
   }
 
   @override
-  Object? visitExpressionStmt(Expression stmt) {
+  Object? visitExpressionStmt(stmt.Expression stmt) {
     // TODO: implement visitExpressionStmt
     throw UnimplementedError();
   }
 
   @override
-  Object? visitPrintStmt(Print stmt) {
+  Object? visitPrintStmt(stmt.Print stmt) {
     // TODO: implement visitPrintStmt
     throw UnimplementedError();
   }
 
   @override
-  Object? visitBinaryExpr(Binary expr) {
+  Object? visitBinaryExpr(expr.Binary expr) {
     final left = evaluate(expr.left);
     final right = evaluate(expr.right);
 
@@ -76,17 +77,17 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<Object?> {
   }
 
   @override
-  Object? visitGroupingExpr(Grouping expr) {
+  Object? visitGroupingExpr(expr.Grouping expr) {
     return evaluate(expr.expresssion);
   }
 
   @override
-  Object? visitLiteralExpr(Literal expr) {
+  Object? visitLiteralExpr(expr.Literal expr) {
     return expr.value;
   }
 
   @override
-  Object? visitUnaryExpr(Unary expr) {
+  Object? visitUnaryExpr(expr.Unary expr) {
     final right = evaluate(expr.right);
 
     switch (expr.operator.type) {

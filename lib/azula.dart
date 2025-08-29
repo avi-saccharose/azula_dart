@@ -22,7 +22,6 @@ class Azula {
     while (true) {
       stdout.write("> ");
       final input = stdin.readLineSync() ?? "";
-      print(input.length);
       run(input);
     }
   }

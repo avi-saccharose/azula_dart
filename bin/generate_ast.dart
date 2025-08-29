@@ -1,13 +1,15 @@
+import 'dart:io';
+
 void defineAst(StringBuffer buf, String baseName, List<String> types) {
   // var buf = StringBuffer();
 
   var visitor = defineVisitor(baseName, types);
-  buf.writeln("abstract class ${baseName}Visitor<R> {");
+  buf.writeln("abstract class Visitor<R> {");
   buf.writeln(visitor);
   buf.writeln("}");
 
   buf.writeln("abstract class $baseName {");
-  buf.writeln("R accept<R>(${baseName}Visitor<R> visitor);");
+  buf.writeln("R accept<R>(Visitor<R> visitor);");
   buf.writeln("}");
 
   for (var type in types) {
@@ -41,7 +43,7 @@ String defineType(String baseName, String className, String fieldList) {
 
   buf.writeln("@override");
   buf.writeln(
-    "R accept<R>(${baseName}Visitor<R> visitor) => visitor.visit$className$baseName(this);",
+    "R accept<R>(Visitor<R> visitor) => visitor.visit$className$baseName(this);",
   );
 
   buf.writeln("}");
@@ -56,16 +58,33 @@ String defineVisitor(String baseName, List<String> types) {
   return buf.toString();
 }
 
+void writeToFile(String name, String contents) {
+  File(name).writeAsStringSync(contents);
+}
+
+void createAst(
+  String filename,
+  String baseName,
+  List<String> types, [
+  String? dependency,
+]) {
+  var buffer = StringBuffer();
+  if (dependency != null) {
+    buffer.writeln("import 'package:azula/$dependency.dart';");
+  }
+  defineAst(buffer, baseName, types);
+  writeToFile(filename, buffer.toString());
+}
+
 void main(List<String> args) {
-  var buf = StringBuffer();
-  buf.writeln("import 'package:azula/token.dart';");
-  defineAst(buf, "Expr", [
+  createAst("lib/expr.dart", "Expr", [
     "Binary : Expr left, Token operator, Expr right",
     "Grouping : Expr expresssion",
     "Literal : Object? value",
     "Unary : Token operator, Expr right",
-  ]);
-  defineAst(buf, "Stmt", ["Expression : Expr expr", "Print : Expr expr"]);
-  print(buf.toString());
-  // printer.visitLit(lit);
+  ], "token");
+  createAst("lib/stmt.dart", "Stmt", [
+    "Expression : Expr expr",
+    "Print : Expr expr",
+  ], "expr");
 }

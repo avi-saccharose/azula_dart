@@ -1,6 +1,6 @@
 import 'package:azula/token.dart';
 
-abstract class ExprVisitor<R> {
+abstract class Visitor<R> {
   R visitBinaryExpr(Binary expr);
   R visitGroupingExpr(Grouping expr);
   R visitLiteralExpr(Literal expr);
@@ -8,7 +8,7 @@ abstract class ExprVisitor<R> {
 }
 
 abstract class Expr {
-  R accept<R>(ExprVisitor<R> visitor);
+  R accept<R>(Visitor<R> visitor);
 }
 
 class Binary extends Expr {
@@ -17,21 +17,21 @@ class Binary extends Expr {
   Expr right;
   Binary(this.left, this.operator, this.right);
   @override
-  R accept<R>(ExprVisitor<R> visitor) => visitor.visitBinaryExpr(this);
+  R accept<R>(Visitor<R> visitor) => visitor.visitBinaryExpr(this);
 }
 
 class Grouping extends Expr {
   Expr expresssion;
   Grouping(this.expresssion);
   @override
-  R accept<R>(ExprVisitor<R> visitor) => visitor.visitGroupingExpr(this);
+  R accept<R>(Visitor<R> visitor) => visitor.visitGroupingExpr(this);
 }
 
 class Literal extends Expr {
   Object? value;
   Literal(this.value);
   @override
-  R accept<R>(ExprVisitor<R> visitor) => visitor.visitLiteralExpr(this);
+  R accept<R>(Visitor<R> visitor) => visitor.visitLiteralExpr(this);
 }
 
 class Unary extends Expr {
@@ -39,28 +39,5 @@ class Unary extends Expr {
   Expr right;
   Unary(this.operator, this.right);
   @override
-  R accept<R>(ExprVisitor<R> visitor) => visitor.visitUnaryExpr(this);
-}
-
-abstract class StmtVisitor<R> {
-  R visitExpressionStmt(Expression stmt);
-  R visitPrintStmt(Print stmt);
-}
-
-abstract class Stmt {
-  R accept<R>(StmtVisitor<R> visitor);
-}
-
-class Expression extends Stmt {
-  Expr expr;
-  Expression(this.expr);
-  @override
-  R accept<R>(StmtVisitor<R> visitor) => visitor.visitExpressionStmt(this);
-}
-
-class Print extends Stmt {
-  Expr expr;
-  Print(this.expr);
-  @override
-  R accept<R>(StmtVisitor<R> visitor) => visitor.visitPrintStmt(this);
+  R accept<R>(Visitor<R> visitor) => visitor.visitUnaryExpr(this);
 }

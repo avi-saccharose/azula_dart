@@ -1,6 +1,6 @@
 import 'package:azula/expr.dart';
 
-class AstPrinter implements ExprVisitor<String> {
+class AstPrinter implements Visitor<String> {
   String print(Expr expr) {
     return expr.accept(this);
   }

@@ -1,4 +1,5 @@
 import 'package:azula/expr.dart';
+import 'package:azula/stmt.dart' as stmt;
 import 'package:azula/token.dart';
 import 'package:azula/error.dart' as Error;
 
@@ -28,6 +29,25 @@ class Parser {
 
   Expr expression() {
     return equality();
+  }
+
+  stmt.Stmt statement() {
+    if (match([TokenType.Print])) {
+      return printStatement();
+    }
+    return expressionStatement();
+  }
+
+  stmt.Stmt printStatement() {
+    var expr = expression();
+    consume(TokenType.Semicolon, "Expected ';' after value");
+    return stmt.Print(expr);
+  }
+
+  stmt.Stmt expressionStatement() {
+    var expr = expression();
+    consume(TokenType.Semicolon, "Expected ';' after expression");
+    return stmt.Expression(expr);
   }
 
   Expr equality() {

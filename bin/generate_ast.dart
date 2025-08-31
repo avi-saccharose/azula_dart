@@ -65,11 +65,11 @@ void writeToFile(String name, String contents) {
 void createAst(
   String filename,
   String baseName,
-  List<String> types, [
-  String? dependency,
-]) {
+  List<String> types,
+  List<String> dependencies,
+) {
   var buffer = StringBuffer();
-  if (dependency != null) {
+  for (var dependency in dependencies) {
     buffer.writeln("import 'package:azula/$dependency.dart';");
   }
   defineAst(buffer, baseName, types);
@@ -77,14 +77,27 @@ void createAst(
 }
 
 void main(List<String> args) {
-  createAst("lib/expr.dart", "Expr", [
-    "Binary : Expr left, Token operator, Expr right",
-    "Grouping : Expr expresssion",
-    "Literal : Object? value",
-    "Unary : Token operator, Expr right",
-  ], "token");
-  createAst("lib/stmt.dart", "Stmt", [
-    "Expression : Expr expr",
-    "Print : Expr expr",
-  ], "expr");
+  createAst(
+    "lib/expr.dart",
+    "Expr",
+    [
+      "Assign : Token name, Expr value",
+      "Binary : Expr left, Token operator, Expr right",
+      "Grouping : Expr expresssion",
+      "Literal : Object? value",
+      "Unary : Token operator, Expr right",
+      "Variable : Token name",
+    ],
+    ["token"],
+  );
+  createAst(
+    "lib/stmt.dart",
+    "Stmt",
+    [
+      "Expression : Expr expr",
+      "Print : Expr expr",
+      "Var : Token name, Expr? initializer",
+    ],
+    ["token", "expr"],
+  );
 }

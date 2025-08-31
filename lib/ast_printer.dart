@@ -6,6 +6,12 @@ class AstPrinter implements Visitor<String> {
   }
 
   @override
+  String visitAssignExpr(Assign expr) {
+    // TODO: implement visitAssignExpr
+    throw UnimplementedError();
+  }
+
+  @override
   String visitBinaryExpr(Binary expr) {
     return parenthesize(expr.operator.lexme, [expr.left, expr.right]);
   }
@@ -19,6 +25,12 @@ class AstPrinter implements Visitor<String> {
   String visitLiteralExpr(Literal expr) {
     //if (expr.value == null) return "nil";
     return expr.value.toString();
+  }
+
+  @override
+  String visitVariableExpr(Variable expr) {
+    // TODO: implement visitVariableExpr
+    throw UnimplementedError();
   }
 
   @override

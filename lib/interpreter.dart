@@ -1,14 +1,32 @@
-import 'package:azula/azula.dart';
+import 'dart:collection';
+
 import 'package:azula/expr.dart' as expr;
 import 'package:azula/stmt.dart' as stmt;
 import 'package:azula/token.dart';
 import 'package:azula/error.dart' as Error;
 
+class Environment {
+  final Map<String, Object?> values = {};
+
+  Object? get(Token name) {
+    if (values.containsKey(name.lexme)) {
+      return values[name.lexme];
+    }
+    throw RuntimeException(name, "Undefined variable '${name.lexme}'");
+  }
+
+  void define(String name, Object? value) {
+    values[name] = value;
+  }
+}
+
 class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
-  void interpret(expr.Expr expr) {
+  Environment environment = Environment();
+  void interpret(List<stmt.Stmt> statements) {
     try {
-      var value = evaluate(expr);
-      print(value ?? "nil");
+      for (var statement in statements) {
+        execute(statement);
+      }
     } catch (err) {
       Error.runtimeError(err as RuntimeException);
     }
@@ -18,15 +36,34 @@ class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
     return expr.accept(this);
   }
 
-  @override
-  Object? visitExpressionStmt(stmt.Expression stmt) {
-    // TODO: implement visitExpressionStmt
-    throw UnimplementedError();
+  void execute(stmt.Stmt statement) {
+    statement.accept(this);
   }
 
   @override
-  Object? visitPrintStmt(stmt.Print stmt) {
-    // TODO: implement visitPrintStmt
+  void visitExpressionStmt(stmt.Expression stmt) {
+    evaluate(stmt.expr);
+  }
+
+  @override
+  void visitPrintStmt(stmt.Print stmt) {
+    var result = evaluate(stmt.expr);
+    print(result ?? "nil");
+  }
+
+  @override
+  Object? visitVarStmt(stmt.Var stmt) {
+    Object? value;
+    if (stmt.initializer != null) {
+      value = evaluate(stmt.initializer!);
+    }
+    environment.define(stmt.name.lexme, value);
+    return null;
+  }
+
+  @override
+  Object? visitAssignExpr(expr.Assign expr) {
+    // TODO: implement visitAssignExpr
     throw UnimplementedError();
   }
 
@@ -99,6 +136,11 @@ class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
       default:
     }
     return null;
+  }
+
+  @override
+  Object? visitVariableExpr(expr.Variable expr) {
+    return environment.get(expr.name);
   }
 
   void checkNumberOperand(Token operator, Object? object) {

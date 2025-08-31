@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:azula/ast_printer.dart';
 import 'package:azula/interpreter.dart';
 import 'package:azula/parser.dart';
 import 'package:azula/scanner.dart';
@@ -33,9 +32,9 @@ class Azula {
     var interpreter = Interpreter();
     //   tokens.forEach(print);
     var parser = Parser(tokens);
-    var expr = parser.parse();
-    if (hadError || expr == null) return;
+    var stmts = parser.parse();
+    if (hadError || stmts == null) return;
     // print(AstPrinter().print(expr!));
-    interpreter.interpret(expr);
+    interpreter.interpret(stmts);
   }
 }

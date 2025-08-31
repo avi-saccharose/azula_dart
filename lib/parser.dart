@@ -9,12 +9,15 @@ class Parser {
 
   Parser(this.tokens);
 
-  Expr? parse() {
-    try {
-      return expression();
-    } catch (e) {
-      return null;
+  List<stmt.Stmt> parse() {
+    var statements = <stmt.Stmt>[];
+    while (!isAtEnd()) {
+      var statement = declaration();
+      if (statement != null) {
+        statements.add(statement);
+      }
     }
+    return statements;
   }
 
   Token advance() {
@@ -28,7 +31,28 @@ class Parser {
   }
 
   Expr expression() {
-    return equality();
+    return assignment();
+  }
+
+  // TODO: Implement error recovery and synchronization
+  stmt.Stmt? declaration() {
+    try {
+      if (match([TokenType.Var])) return varDeclaration();
+      return statement();
+    } catch (err) {
+      return null;
+    }
+  }
+
+  stmt.Stmt varDeclaration() {
+    var name = consume(TokenType.Identifier, "Expected variable name");
+    Expr? initializer = null;
+
+    if (match([TokenType.Equal])) {
+      initializer = expression();
+    }
+    consume(TokenType.Semicolon, "Expected ';' after variable declaration");
+    return stmt.Var(name, initializer);
   }
 
   stmt.Stmt statement() {
@@ -48,6 +72,22 @@ class Parser {
     var expr = expression();
     consume(TokenType.Semicolon, "Expected ';' after expression");
     return stmt.Expression(expr);
+  }
+
+  Expr assignment() {
+    Expr expr = equality();
+
+    if (match([TokenType.Equal])) {
+      Token equals = previous();
+      Expr value = assignment();
+
+      if (expr is Variable) {
+        Token name = expr.name;
+        return Assign(name, value);
+      }
+      error(equals, "Invalid assignment target");
+    }
+    return expr;
   }
 
   Expr equality() {
@@ -111,6 +151,10 @@ class Parser {
 
     if (match([TokenType.String, TokenType.Number])) {
       return Literal(previous().literal);
+    }
+
+    if (match([TokenType.Identifier])) {
+      return Variable(previous());
     }
 
     if (match([TokenType.LeftParen])) {

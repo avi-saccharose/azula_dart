@@ -7,12 +7,32 @@ import 'package:azula/error.dart' as Error;
 
 class Environment {
   final Map<String, Object?> values = {};
+  final Environment? enclosing;
+
+  Environment({this.enclosing});
 
   Object? get(Token name) {
     if (values.containsKey(name.lexme)) {
       return values[name.lexme];
     }
+    if (enclosing != null) {
+      return enclosing?.get(name);
+    }
     throw RuntimeException(name, "Undefined variable '${name.lexme}'");
+  }
+
+  void assign(Token name, Object? value) {
+    if (values.containsKey(name.lexme)) {
+      values[name.lexme] = value;
+      return;
+    }
+
+    if (enclosing != null) {
+      enclosing?.assign(name, value);
+      return;
+    }
+
+    throw RuntimeException(name, "Undefined variable ${name.lexme}");
   }
 
   void define(String name, Object? value) {
@@ -40,6 +60,25 @@ class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
     statement.accept(this);
   }
 
+  void executeBlock(List<stmt.Stmt> statements, Environment environment) {
+    Environment previous = this.environment;
+
+    try {
+      this.environment = environment;
+      for (var statement in statements) {
+        execute(statement);
+      }
+    } finally {
+      this.environment = previous;
+    }
+  }
+
+  @override
+  Object? visitBlockStmt(stmt.Block stmt) {
+    executeBlock(stmt.statements, Environment(enclosing: environment));
+    return null;
+  }
+
   @override
   void visitExpressionStmt(stmt.Expression stmt) {
     evaluate(stmt.expr);
@@ -63,8 +102,9 @@ class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
 
   @override
   Object? visitAssignExpr(expr.Assign expr) {
-    // TODO: implement visitAssignExpr
-    throw UnimplementedError();
+    var value = evaluate(expr.value);
+    environment.assign(expr.name, value);
+    return value;
   }
 
   @override

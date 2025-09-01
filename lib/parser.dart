@@ -38,6 +38,7 @@ class Parser {
   stmt.Stmt? declaration() {
     try {
       if (match([TokenType.Var])) return varDeclaration();
+      if (match([TokenType.LeftBrace])) return stmt.Block(block());
       return statement();
     } catch (err) {
       return null;
@@ -46,7 +47,7 @@ class Parser {
 
   stmt.Stmt varDeclaration() {
     var name = consume(TokenType.Identifier, "Expected variable name");
-    Expr? initializer = null;
+    Expr? initializer;
 
     if (match([TokenType.Equal])) {
       initializer = expression();
@@ -72,6 +73,16 @@ class Parser {
     var expr = expression();
     consume(TokenType.Semicolon, "Expected ';' after expression");
     return stmt.Expression(expr);
+  }
+
+  List<stmt.Stmt> block() {
+    List<stmt.Stmt> statments = [];
+    while (!isAtEnd() && !check(TokenType.RightBrace)) {
+      statments.add(declaration()!); // TODO: remove !
+    }
+    consume(TokenType.RightBrace, "Expected '}' after block");
+
+    return statments;
   }
 
   Expr assignment() {

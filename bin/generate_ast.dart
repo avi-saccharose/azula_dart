@@ -97,6 +97,7 @@ void main(List<String> args) {
       "Expression : Expr expr",
       "Print : Expr expr",
       "Var : Token name, Expr? initializer",
+      "Block : List<Stmt> statements",
     ],
     ["token", "expr"],
   );

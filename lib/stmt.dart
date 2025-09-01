@@ -4,6 +4,7 @@ abstract class Visitor<R> {
 R visitExpressionStmt(Expression stmt);
 R visitPrintStmt(Print stmt);
 R visitVarStmt(Var stmt);
+R visitBlockStmt(Block stmt);
 
 }
 abstract class Stmt {
@@ -29,5 +30,12 @@ Token name;
 Var(this.name, this.initializer);
 @override
 R accept<R>(Visitor<R> visitor) => visitor.visitVarStmt(this);
+}
+
+class Block extends Stmt {
+List<Stmt> statements;
+Block(this.statements);
+@override
+R accept<R>(Visitor<R> visitor) => visitor.visitBlockStmt(this);
 }
 

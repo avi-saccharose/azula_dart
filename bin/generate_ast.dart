@@ -83,8 +83,10 @@ void main(List<String> args) {
     [
       "Assign : Token name, Expr value",
       "Binary : Expr left, Token operator, Expr right",
+      "Call : Expr callee, Token paren, List<Expr> arguments",
       "Grouping : Expr expresssion",
       "Literal : Object? value",
+      "Logical : Expr left, Token operator, Expr right",
       "Unary : Token operator, Expr right",
       "Variable : Token name",
     ],
@@ -98,6 +100,8 @@ void main(List<String> args) {
       "Print : Expr expr",
       "Var : Token name, Expr? initializer",
       "Block : List<Stmt> statements",
+      "If : Expr condition, Stmt thenBranch, Stmt? elseBranch",
+      "While : Expr condition, Stmt body",
     ],
     ["token", "expr"],
   );

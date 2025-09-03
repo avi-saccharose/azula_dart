@@ -1,3 +1,5 @@
+import 'dart:ffi';
+
 import 'package:azula/expr.dart';
 import 'package:azula/stmt.dart' as stmt;
 import 'package:azula/token.dart';
@@ -15,6 +17,8 @@ class Parser {
       var statement = declaration();
       if (statement != null) {
         statements.add(statement);
+      } else {
+        return statements;
       }
     }
     return statements;
@@ -38,7 +42,6 @@ class Parser {
   stmt.Stmt? declaration() {
     try {
       if (match([TokenType.Var])) return varDeclaration();
-      if (match([TokenType.LeftBrace])) return stmt.Block(block());
       return statement();
     } catch (err) {
       return null;
@@ -57,16 +60,77 @@ class Parser {
   }
 
   stmt.Stmt statement() {
-    if (match([TokenType.Print])) {
-      return printStatement();
-    }
+    if (match([TokenType.For])) return forStatement();
+    if (match([TokenType.If])) return ifStatement();
+    if (match([TokenType.Print])) return printStatement();
+    if (match([TokenType.While])) return whileStatement();
+    if (match([TokenType.LeftBrace])) return stmt.Block(block());
     return expressionStatement();
+  }
+
+  stmt.Stmt forStatement() {
+    consume(TokenType.LeftParen, "Expect '(' after for");
+    stmt.Stmt? initializer;
+    if (match([TokenType.Semicolon])) {
+      initializer = null;
+    } else if (match([TokenType.Var])) {
+      initializer = varDeclaration();
+    } else {
+      initializer = expressionStatement();
+    }
+    Expr? condition;
+    if (!check(TokenType.Semicolon)) {
+      condition = expression();
+    }
+    consume(TokenType.Semicolon, "Expected ';' after loop condition");
+
+    Expr? increment;
+    if (!check(TokenType.RightParen)) {
+      increment = expression();
+    }
+
+    consume(TokenType.RightParen, "Expect ')' after for clause");
+    stmt.Stmt body = statement();
+
+    if (increment != null) {
+      body = stmt.Block([body, stmt.Expression(increment)]);
+    }
+    condition ??= Literal(true);
+
+    body = stmt.While(condition, body);
+
+    if (initializer != null) {
+      body = stmt.Block([initializer, body]);
+    }
+    return body;
+  }
+
+  stmt.Stmt ifStatement() {
+    consume(TokenType.LeftParen, "Expect '(' after if");
+    var condition = expression();
+    consume(TokenType.RightParen, "Expect ')' after condition");
+
+    stmt.Stmt thenBranch = statement();
+    stmt.Stmt? elseBranch;
+    if (match([TokenType.Else])) {
+      elseBranch = statement();
+    }
+
+    return stmt.If(condition, thenBranch, elseBranch);
   }
 
   stmt.Stmt printStatement() {
     var expr = expression();
     consume(TokenType.Semicolon, "Expected ';' after value");
     return stmt.Print(expr);
+  }
+
+  stmt.Stmt whileStatement() {
+    consume(TokenType.LeftParen, "Expect '(' after while");
+    var condition = expression();
+    consume(TokenType.RightParen, "Expect ')' after condition");
+    var body = statement();
+    return stmt.While(condition, body);
   }
 
   stmt.Stmt expressionStatement() {
@@ -86,17 +150,37 @@ class Parser {
   }
 
   Expr assignment() {
-    Expr expr = equality();
+    Expr expr = or();
 
     if (match([TokenType.Equal])) {
       Token equals = previous();
-      Expr value = assignment();
+      Expr value = or();
 
       if (expr is Variable) {
         Token name = expr.name;
         return Assign(name, value);
       }
       error(equals, "Invalid assignment target");
+    }
+    return expr;
+  }
+
+  Expr or() {
+    var expr = and();
+    while (match([TokenType.And])) {
+      var op = previous();
+      var right = and();
+      expr = Logical(expr, op, right);
+    }
+    return expr;
+  }
+
+  Expr and() {
+    var expr = equality();
+    while (match([TokenType.Or])) {
+      var op = previous();
+      var right = equality();
+      expr = Logical(expr, op, right);
     }
     return expr;
   }
@@ -152,7 +236,32 @@ class Parser {
       var right = unary();
       return Unary(op, right);
     }
-    return primary();
+    return call();
+  }
+
+  Expr finishCall(Expr callee) {
+    List<Expr> arguments = [];
+    if (!check(TokenType.RightParen)) {
+      do {
+        arguments.add(expression());
+      } while (match([TokenType.Comma]));
+    }
+    Token paren = consume(TokenType.RightParen, "Expected ')' after argument");
+
+    return Call(callee, paren, arguments);
+  }
+
+  Expr call() {
+    Expr expr = primary();
+
+    while (true) {
+      if (match([TokenType.LeftParen])) {
+        expr = finishCall(expr);
+      } else {
+        break;
+      }
+    }
+    return expr;
   }
 
   Expr primary() {

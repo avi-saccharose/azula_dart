@@ -5,6 +5,8 @@ R visitExpressionStmt(Expression stmt);
 R visitPrintStmt(Print stmt);
 R visitVarStmt(Var stmt);
 R visitBlockStmt(Block stmt);
+R visitIfStmt(If stmt);
+R visitWhileStmt(While stmt);
 
 }
 abstract class Stmt {
@@ -37,5 +39,22 @@ List<Stmt> statements;
 Block(this.statements);
 @override
 R accept<R>(Visitor<R> visitor) => visitor.visitBlockStmt(this);
+}
+
+class If extends Stmt {
+Expr condition;
+ Stmt thenBranch;
+ Stmt? elseBranch;
+If(this.condition, this.thenBranch, this.elseBranch);
+@override
+R accept<R>(Visitor<R> visitor) => visitor.visitIfStmt(this);
+}
+
+class While extends Stmt {
+Expr condition;
+ Stmt body;
+While(this.condition, this.body);
+@override
+R accept<R>(Visitor<R> visitor) => visitor.visitWhileStmt(this);
 }
 

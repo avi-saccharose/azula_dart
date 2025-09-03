@@ -2,8 +2,10 @@ import 'package:azula/token.dart';
 abstract class Visitor<R> {
 R visitAssignExpr(Assign expr);
 R visitBinaryExpr(Binary expr);
+R visitCallExpr(Call expr);
 R visitGroupingExpr(Grouping expr);
 R visitLiteralExpr(Literal expr);
+R visitLogicalExpr(Logical expr);
 R visitUnaryExpr(Unary expr);
 R visitVariableExpr(Variable expr);
 
@@ -28,6 +30,15 @@ Binary(this.left, this.operator, this.right);
 R accept<R>(Visitor<R> visitor) => visitor.visitBinaryExpr(this);
 }
 
+class Call extends Expr {
+Expr callee;
+ Token paren;
+ List<Expr> arguments;
+Call(this.callee, this.paren, this.arguments);
+@override
+R accept<R>(Visitor<R> visitor) => visitor.visitCallExpr(this);
+}
+
 class Grouping extends Expr {
 Expr expresssion;
 Grouping(this.expresssion);
@@ -40,6 +51,15 @@ Object? value;
 Literal(this.value);
 @override
 R accept<R>(Visitor<R> visitor) => visitor.visitLiteralExpr(this);
+}
+
+class Logical extends Expr {
+Expr left;
+ Token operator;
+ Expr right;
+Logical(this.left, this.operator, this.right);
+@override
+R accept<R>(Visitor<R> visitor) => visitor.visitLogicalExpr(this);
 }
 
 class Unary extends Expr {

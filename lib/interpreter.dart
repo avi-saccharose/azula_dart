@@ -1,9 +1,15 @@
 import 'dart:collection';
+import 'dart:math';
 
 import 'package:azula/expr.dart' as expr;
 import 'package:azula/stmt.dart' as stmt;
 import 'package:azula/token.dart';
 import 'package:azula/error.dart' as Error;
+
+abstract interface class Callable {
+  Object? call(Interpreter interpreter, List<Object?> arguments);
+  int arity();
+}
 
 class Environment {
   final Map<String, Object?> values = {};
@@ -40,8 +46,26 @@ class Environment {
   }
 }
 
+class Clock implements Callable {
+  @override
+  Object? call(Interpreter interpreter, List<Object?> arguments) {
+    return "clock";
+  }
+
+  @override
+  int arity() {
+    return 0;
+  }
+}
+
 class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
-  Environment environment = Environment();
+  late final Environment environment;
+  Interpreter() {
+    final Environment globals = Environment();
+    globals.define("clock", Clock());
+
+    environment = globals;
+  }
   void interpret(List<stmt.Stmt> statements) {
     try {
       for (var statement in statements) {
@@ -85,6 +109,16 @@ class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
   }
 
   @override
+  Object? visitIfStmt(stmt.If stmt) {
+    if (isTruthy(evaluate(stmt.condition))) {
+      execute(stmt.thenBranch);
+    } else if (stmt.elseBranch != null) {
+      execute(stmt.elseBranch!);
+    }
+    return null;
+  }
+
+  @override
   void visitPrintStmt(stmt.Print stmt) {
     var result = evaluate(stmt.expr);
     print(result ?? "nil");
@@ -97,6 +131,14 @@ class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
       value = evaluate(stmt.initializer!);
     }
     environment.define(stmt.name.lexme, value);
+    return null;
+  }
+
+  @override
+  Object? visitWhileStmt(stmt.While stmt) {
+    while (isTruthy(evaluate(stmt.condition))) {
+      execute(stmt.body);
+    }
     return null;
   }
 
@@ -154,6 +196,28 @@ class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
   }
 
   @override
+  Object? visitCallExpr(expr.Call expr) {
+    Object? callee = evaluate(expr.callee);
+    List<Object?> arguments = [];
+    for (var argument in expr.arguments) {
+      arguments.add(evaluate(argument));
+    }
+
+    if (callee is! Callable) {
+      throw RuntimeException(expr.paren, "Can only call functions and classes");
+    }
+    Callable function = callee;
+
+    if (arguments.length != function.arity()) {
+      throw RuntimeException(
+        expr.paren,
+        "Expected ${function.arity()} arguments but got ${arguments.length}.",
+      );
+    }
+    return function.call(this, arguments);
+  }
+
+  @override
   Object? visitGroupingExpr(expr.Grouping expr) {
     return evaluate(expr.expresssion);
   }
@@ -161,6 +225,17 @@ class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
   @override
   Object? visitLiteralExpr(expr.Literal expr) {
     return expr.value;
+  }
+
+  @override
+  Object? visitLogicalExpr(expr.Logical expr) {
+    final left = evaluate(expr.left);
+    if (expr.operator.type == TokenType.Or) {
+      if (isTruthy(left)) return left;
+    } else {
+      if (!isTruthy(left)) return left;
+    }
+    return evaluate(expr.right);
   }
 
   @override

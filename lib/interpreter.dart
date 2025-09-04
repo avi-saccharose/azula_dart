@@ -11,6 +11,26 @@ abstract interface class Callable {
   int arity();
 }
 
+class Method implements Callable {
+  final stmt.Method declaration;
+  Method(this.declaration);
+
+  @override
+  Object? call(Interpreter interpreter, List<Object?> arguments) {
+    Environment environment = Environment(enclosing: interpreter.environment);
+    for (int i = 0; i < arity(); i++) {
+      environment.define(declaration.params[i].lexme, arguments[i]);
+    }
+    interpreter.executeBlock(declaration.body, environment);
+    return null;
+  }
+
+  @override
+  int arity() {
+    return declaration.params.length;
+  }
+}
+
 class Environment {
   final Map<String, Object?> values = {};
   final Environment? enclosing;
@@ -49,7 +69,8 @@ class Environment {
 class Clock implements Callable {
   @override
   Object? call(Interpreter interpreter, List<Object?> arguments) {
-    return "clock";
+    int currentTimeMillis = DateTime.now().millisecondsSinceEpoch;
+    return currentTimeMillis;
   }
 
   @override
@@ -59,7 +80,7 @@ class Clock implements Callable {
 }
 
 class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
-  late final Environment environment;
+  late Environment environment;
   Interpreter() {
     final Environment globals = Environment();
     globals.define("clock", Clock());
@@ -72,6 +93,7 @@ class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
         execute(statement);
       }
     } catch (err) {
+      print(err);
       Error.runtimeError(err as RuntimeException);
     }
   }
@@ -106,6 +128,13 @@ class Interpreter implements expr.Visitor<Object?>, stmt.Visitor<Object?> {
   @override
   void visitExpressionStmt(stmt.Expression stmt) {
     evaluate(stmt.expr);
+  }
+
+  @override
+  Object? visitMethodStmt(stmt.Method stmt) {
+    Method method = Method(stmt);
+    environment.define(stmt.name.lexme, method);
+    return null;
   }
 
   @override

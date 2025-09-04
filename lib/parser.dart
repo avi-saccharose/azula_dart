@@ -60,12 +60,35 @@ class Parser {
   }
 
   stmt.Stmt statement() {
+    if (match([TokenType.Def])) return function("function");
     if (match([TokenType.For])) return forStatement();
     if (match([TokenType.If])) return ifStatement();
     if (match([TokenType.Print])) return printStatement();
     if (match([TokenType.While])) return whileStatement();
     if (match([TokenType.LeftBrace])) return stmt.Block(block());
     return expressionStatement();
+  }
+
+  stmt.Stmt expressionStatement() {
+    var expr = expression();
+    consume(TokenType.Semicolon, "Expected ';' after expression");
+    return stmt.Expression(expr);
+  }
+
+  stmt.Stmt function(String kind) {
+    var name = consume(TokenType.Identifier, "expected $kind name");
+    consume(TokenType.LeftParen, "Expected '(' after $kind name");
+    List<Token> params = [];
+    if (!check(TokenType.RightParen)) {
+      do {
+        params.add(consume(TokenType.Identifier, "Expected parameter name"));
+      } while (match([TokenType.Comma]));
+    }
+    consume(TokenType.RightParen, "expected ')' after parameter");
+    //List<stmt.Stmt> body = [];
+    consume(TokenType.LeftBrace, "Expected '{' before $kind body");
+    List<stmt.Stmt> body = block();
+    return stmt.Method(name, params, body);
   }
 
   stmt.Stmt forStatement() {
@@ -131,12 +154,6 @@ class Parser {
     consume(TokenType.RightParen, "Expect ')' after condition");
     var body = statement();
     return stmt.While(condition, body);
-  }
-
-  stmt.Stmt expressionStatement() {
-    var expr = expression();
-    consume(TokenType.Semicolon, "Expected ';' after expression");
-    return stmt.Expression(expr);
   }
 
   List<stmt.Stmt> block() {
